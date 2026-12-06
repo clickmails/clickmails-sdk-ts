@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+- Package renamed to `@clickmails/sdk`. Install with `npm install @clickmails/sdk`.
+
 ## 0.1.0
 
 First release.
