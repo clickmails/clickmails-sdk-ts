@@ -1,0 +1,46 @@
+# Runs when the API repository announces a new OpenAPI document (event "openapi-updated"), or by hand.
+# Rebuilds the client from the API's current spec and opens a pull request when something changed.
+# Needs the secret API_REPO_TOKEN (read access to the API repository, plus this repository's contents and PR write).
+name: sync-spec
+on:
+  repository_dispatch:
+    types: [openapi-updated]
+  workflow_dispatch:
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: nawafdeveloper/clickmails-api
+          token: ${{ secrets.API_REPO_TOKEN }}
+          path: api
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Export the spec from the API repository
+        working-directory: api
+        run: npm ci && npm run spec:export -- ../.tmp-openapi.json
+      - run: node scripts/pull-spec.mjs .tmp-openapi.json && rm .tmp-openapi.json
+      - run: npm run generate
+      - run: npm run typecheck && npm test
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf api
+          if git diff --quiet; then echo "Spec unchanged"; exit 0; fi
+          branch="spec-sync-$(date +%Y%m%d-%H%M%S)"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add -A
+          git commit -m "chore: sync openapi.json and regenerate client"
+          git push origin "$branch"
+          gh pr create --title "Sync OpenAPI spec" --body "Regenerated from the API repository. Review the diff in src/generated, then bump the version and release if the SDK surface changed."
