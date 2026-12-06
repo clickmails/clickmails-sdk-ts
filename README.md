@@ -1,4 +1,4 @@
-# clickmails
+# @clickmails/sdk
 
 Official Node.js and TypeScript SDK for the [Clickmails](https://clickmails.cc) email API.
 
@@ -11,13 +11,13 @@ Official Node.js and TypeScript SDK for the [Clickmails](https://clickmails.cc) 
 ## Install
 
 ```sh
-npm install clickmails
+npm install @clickmails/sdk
 ```
 
 ## Send an email
 
 ```ts
-import { Clickmails } from 'clickmails'
+import { Clickmails } from '@clickmails/sdk'
 
 const clickmails = new Clickmails({ apiKey: process.env.CLICKMAILS_API_KEY })
 
@@ -68,7 +68,7 @@ honouring `Retry-After`. Only requests that are safe to repeat are retried: read
 ## Errors
 
 ```ts
-import { ClickmailsError, RateLimitError, ValidationError } from 'clickmails'
+import { ClickmailsError, RateLimitError, ValidationError } from '@clickmails/sdk'
 
 try {
   await clickmails.emails.send(message)
@@ -91,7 +91,7 @@ Verify every request before you trust it. Use the **raw** body, not a parsed and
 
 ```ts
 import express from 'express'
-import { Clickmails, WebhookVerificationError } from 'clickmails'
+import { Clickmails, WebhookVerificationError } from '@clickmails/sdk'
 
 const clickmails = new Clickmails()
 const app = express()

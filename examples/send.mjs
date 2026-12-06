@@ -1,5 +1,5 @@
 // CLICKMAILS_API_KEY=cm_test_... node examples/send.mjs
-import { Clickmails } from 'clickmails'
+import { Clickmails } from '@clickmails/sdk'
 
 const clickmails = new Clickmails()
 const email = await clickmails.emails.send({
