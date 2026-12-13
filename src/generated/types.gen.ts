@@ -87,13 +87,25 @@ export type DnsRecord = {
     domainId: string;
     recordType: 'TXT' | 'CNAME' | 'MX';
     /**
-     * Host name to create
+     * Host to create, relative to the DNS zone, as typed into a DNS provider
      */
     name: string;
+    /**
+     * Full host name of the record
+     */
+    fqdn: string;
     /**
      * Value to put in the record
      */
     value: string;
+    /**
+     * MX priority, null for other record types
+     */
+    priority: number | null;
+    /**
+     * TTL to set at the DNS provider
+     */
+    ttl: string;
     purpose: 'ownership' | 'dkim' | 'spf' | 'dmarc' | 'mail_from';
     status: 'pending' | 'valid' | 'invalid';
     /**
@@ -139,15 +151,30 @@ export type EmailAccepted = {
 };
 
 export type SendEmail = {
+    /**
+     * Sender. Its domain must be verified and assigned to the project.
+     */
     from: string;
     fromName?: string;
+    /**
+     * Up to 50 recipients in total across to, cc and bcc
+     */
     to: Array<string>;
     cc?: Array<string>;
     bcc?: Array<string>;
     replyTo?: Array<string>;
     subject: string;
+    /**
+     * HTML body. Provide html, text or both.
+     */
     html?: string;
+    /**
+     * Plain text body
+     */
     text?: string;
+    /**
+     * Send later. At most 30 days ahead.
+     */
     scheduledAt?: string;
     attachments?: Array<{
         filename: string;
@@ -426,7 +453,13 @@ export type ListEmailsData = {
     body?: never;
     path?: never;
     query?: {
+        /**
+         * Items per page
+         */
         limit?: number;
+        /**
+         * The nextCursor of the previous page
+         */
         cursor?: string;
         projectId?: string;
     };
@@ -472,6 +505,9 @@ export type ListEmailsResponse = ListEmailsResponses[keyof ListEmailsResponses];
 export type SendEmailData = {
     body: SendEmail;
     headers?: {
+        /**
+         * Makes the request safe to repeat. See Idempotency in the API overview.
+         */
         'idempotency-key'?: string;
     };
     path?: never;

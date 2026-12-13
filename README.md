@@ -41,6 +41,15 @@ const email = await clickmails.emails.get(id)          // status and per recipie
 const { data } = await clickmails.emails.listEvents(id) // delivered, bounced, complained, ...
 ```
 
+## DNS records
+
+```ts
+const { data } = await clickmails.domains.listDnsRecords(domainId)
+for (const { recordType, name, value, priority, ttl } of data) {
+  // name is relative to your DNS zone ("_clickmails"); fqdn has the full host. priority is set for MX only.
+}
+```
+
 ## Lists and pagination
 
 ```ts
@@ -142,7 +151,7 @@ campaigns, billing) are not part of it. New API key operations appear here autom
 The client code in `src/generated` and `src/resources.gen.ts` is generated from `openapi.json`. Do not edit it.
 
 ```sh
-npm run spec:pull                     # from the staging API
+npm run spec:pull                     # from the production API
 npm run spec:pull -- ../api/dist/openapi.json
 npm run generate
 npm test

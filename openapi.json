@@ -210,6 +210,87 @@
           "error"
         ]
       },
+      "AccessState": {
+        "type": "object",
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/AccessRequest"
+          },
+          "emailVerified": {
+            "type": "boolean"
+          },
+          "domainVerified": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "request",
+          "emailVerified",
+          "domainVerified"
+        ]
+      },
+      "AccessRequest": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "website": {
+            "type": "string"
+          },
+          "useCase": {
+            "type": "string"
+          },
+          "contactSource": {
+            "type": "string"
+          },
+          "monthlyVolume": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO 8601 time in UTC"
+          },
+          "decidedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "ISO 8601 time in UTC"
+          }
+        },
+        "required": [
+          "id",
+          "website",
+          "useCase",
+          "contactSource",
+          "monthlyVolume",
+          "status",
+          "reason",
+          "createdAt",
+          "decidedAt"
+        ],
+        "description": "The latest request"
+      },
       "Project": {
         "type": "object",
         "properties": {
@@ -542,11 +623,30 @@
           },
           "name": {
             "type": "string",
-            "description": "Host name to create"
+            "description": "Host to create, relative to the DNS zone, as typed into a DNS provider",
+            "example": "_clickmails"
+          },
+          "fqdn": {
+            "type": "string",
+            "description": "Full host name of the record",
+            "example": "_clickmails.example.com"
           },
           "value": {
             "type": "string",
             "description": "Value to put in the record"
+          },
+          "priority": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "MX priority, null for other record types",
+            "example": 10
+          },
+          "ttl": {
+            "type": "string",
+            "description": "TTL to set at the DNS provider",
+            "example": "Auto"
           },
           "purpose": {
             "type": "string",
@@ -591,7 +691,10 @@
           "domainId",
           "recordType",
           "name",
+          "fqdn",
           "value",
+          "priority",
+          "ttl",
           "purpose",
           "status",
           "lastCheckedAt",
@@ -723,7 +826,9 @@
           "from": {
             "type": "string",
             "maxLength": 254,
-            "format": "email"
+            "format": "email",
+            "description": "Sender. Its domain must be verified and assigned to the project.",
+            "example": "hello@mail.example.com"
           },
           "fromName": {
             "type": "string",
@@ -739,7 +844,11 @@
               "format": "email"
             },
             "minItems": 1,
-            "maxItems": 50
+            "maxItems": 50,
+            "description": "Up to 50 recipients in total across to, cc and bcc",
+            "example": [
+              "user@example.com"
+            ]
           },
           "cc": {
             "type": "array",
@@ -772,19 +881,23 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 998,
-            "pattern": "^[^\\r\\n\\0]*$"
+            "pattern": "^[^\\r\\n\\0]*$",
+            "example": "Welcome aboard"
           },
           "html": {
             "type": "string",
-            "maxLength": 1000000
+            "maxLength": 1000000,
+            "description": "HTML body. Provide html, text or both."
           },
           "text": {
             "type": "string",
-            "maxLength": 1000000
+            "maxLength": 1000000,
+            "description": "Plain text body"
           },
           "scheduledAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "Send later. At most 30 days ahead."
           },
           "attachments": {
             "type": "array",
@@ -821,7 +934,15 @@
           "to",
           "subject"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "example": {
+          "from": "hello@mail.example.com",
+          "to": [
+            "user@example.com"
+          ],
+          "subject": "Welcome aboard",
+          "html": "<p>Thanks for signing up.</p>"
+        }
       },
       "Email": {
         "type": "object",
@@ -2133,6 +2254,193 @@
           },
           "404": {
             "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/access-request": {
+      "get": {
+        "operationId": "getAccessRequest",
+        "summary": "Get the live access request",
+        "tags": [
+          "Organization settings"
+        ],
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessState"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createAccessRequest",
+        "summary": "Ask to leave the sandbox",
+        "tags": [
+          "Organization settings"
+        ],
+        "security": [
+          {
+            "Session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "website": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "format": "uri"
+                  },
+                  "useCase": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 1000
+                  },
+                  "contactSource": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 1000
+                  },
+                  "monthlyVolume": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000000
+                  },
+                  "acceptPolicy": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ],
+                    "description": "Only recipients who asked for the email; no bought or scraped lists"
+                  }
+                },
+                "required": [
+                  "website",
+                  "useCase",
+                  "contactSource",
+                  "monthlyVolume",
+                  "acceptPolicy"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The request conflicts with the current state",
             "content": {
               "application/json": {
                 "schema": {
@@ -3768,9 +4076,11 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 255
+              "maxLength": 255,
+              "description": "Makes the request safe to repeat. See Idempotency in the API overview."
             },
             "required": false,
+            "description": "Makes the request safe to repeat. See Idempotency in the API overview.",
             "name": "idempotency-key",
             "in": "header"
           }
@@ -3878,18 +4188,22 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 100,
-              "default": 25
+              "default": 25,
+              "description": "Items per page"
             },
             "required": false,
+            "description": "Items per page",
             "name": "limit",
             "in": "query"
           },
           {
             "schema": {
               "type": "string",
-              "maxLength": 200
+              "maxLength": 200,
+              "description": "The nextCursor of the previous page"
             },
             "required": false,
+            "description": "The nextCursor of the previous page",
             "name": "cursor",
             "in": "query"
           },
@@ -4352,18 +4666,22 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 100,
-              "default": 25
+              "default": 25,
+              "description": "Items per page"
             },
             "required": false,
+            "description": "Items per page",
             "name": "limit",
             "in": "query"
           },
           {
             "schema": {
               "type": "string",
-              "maxLength": 200
+              "maxLength": 200,
+              "description": "The nextCursor of the previous page"
             },
             "required": false,
+            "description": "The nextCursor of the previous page",
             "name": "cursor",
             "in": "query"
           }
@@ -5888,18 +6206,22 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 100,
-              "default": 25
+              "default": 25,
+              "description": "Items per page"
             },
             "required": false,
+            "description": "Items per page",
             "name": "limit",
             "in": "query"
           },
           {
             "schema": {
               "type": "string",
-              "maxLength": 200
+              "maxLength": 200,
+              "description": "The nextCursor of the previous page"
             },
             "required": false,
+            "description": "The nextCursor of the previous page",
             "name": "cursor",
             "in": "query"
           }
